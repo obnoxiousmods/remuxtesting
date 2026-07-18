@@ -2,9 +2,8 @@
 
 ## Scope
 
-The source inventory was taken from the live working tree at
-`/home/s/remux-server-wip/crates/remux-server/src/db`, its SQLx migrations, and task queries.
-That tree was read-only and had unrelated modifications. This benchmark is not a drop-in server
+The source inventory was taken read-only from the Remux DB layer, SQLx migrations, and task
+queries. No benchmark work was performed in that source tree. This benchmark is not a drop-in server
 backend: it is an executable port of the critical data model and query behavior needed to make an
 evidence-based backend choice before refactoring Remux's concrete `SqlitePool` types.
 
@@ -47,6 +46,16 @@ are not the dominant hot query paths represented by this performance matrix.
 - Multi-collection writes use one AQL request. Production code should use an explicit stream
   transaction if strict cross-collection atomicity is required and test its conflict behavior.
 
+### MongoDB
+
+- Media and tags are documents; relations, playback state, history, and popularity remain separate
+  collections so their update and retention behavior stays explicit.
+- UUIDs use BSON UUID binary subtype rather than strings.
+- Compound indexes use equality fields before the common sort fields, with deterministic ID
+  tiebreakers in the same direction as every other port.
+- State upsert plus history append uses a multi-document transaction. The lab therefore runs a
+  single-node replica set instead of weakening write semantics on a standalone MongoDB process.
+
 ### SQLite
 
 - The baseline retains WAL, `WITHOUT ROWID` composite-key tables, expression/partial indexes, and
@@ -55,16 +64,24 @@ are not the dominant hot query paths represented by this performance matrix.
 
 ### DuckDB
 
-- The schema and reads are semantically equivalent, but the adapter serializes one embedded
-  connection. This is intentional: DuckDB is evaluated as an analytical/offline candidate, not
-  disguised as a concurrent OLTP server.
+- The schema and reads are semantically equivalent. The adapter clones 128 connections from one
+  shared embedded database handle, preventing an artificial global mutex bottleneck while keeping
+  DuckDB's actual in-process concurrency semantics.
+- The popularity query ranks the first 100 IDs before joining media. This equivalent native form
+  avoids 100 simultaneous million-row hash joins under the common 2-GiB memory envelope.
+- DuckDB remains an analytical/offline candidate rather than a server-style OLTP deployment.
 - A dual-store proposal would need refresh/CDC correctness and staleness benchmarks beyond this
   suite.
 
 ## Correctness gates
 
-Every load checks the exact media count and records all related cardinalities. Every operation
-returns an error into the raw result rather than disappearing from latency statistics. A valid
-decision requires zero errors and inspection of captured query plans. Result-value equivalence can
-be extended once a production fixture snapshot is sanitized and its expected Jellyfin API outcomes
-are available.
+Every load checks the exact media count and records all related cardinalities. Sampled reads compare
+returned row counts across engines at multiple deterministic seeds. Every operation and task failure
+is counted rather than disappearing from latency statistics. A valid decision requires zero errors,
+all repeated cells, matching row counts, and inspection of captured plans.
+
+The private production-copy replay adds a stronger compatibility gate. It exposed stale state rows
+that are legal in Remux, so the PostgreSQL port no longer invents foreign keys on state or popularity.
+It also replaced synthetic zero-row `similar` relations with the real `actor` role and uses the latest
+monthly popularity key. Exported production rows and DB copies remain under ignored `.runtime/`;
+only aggregate timings/cardinalities are published.

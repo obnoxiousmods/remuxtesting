@@ -33,22 +33,24 @@ struct MatrixArgs {
     #[arg(
         long,
         value_delimiter = ',',
-        default_value = "sqlite,postgres,mariadb,arangodb,duckdb"
+        default_value = "sqlite,postgres,mariadb,mongodb,arangodb,duckdb"
     )]
     engines: Vec<String>,
     #[arg(long, value_delimiter = ',', default_value = "10,1000,10000,1000000")]
     scales: Vec<u64>,
     #[arg(long, value_delimiter = ',', default_value = "1,10,100")]
     users: Vec<u32>,
-    #[arg(long, default_value_t = 10)]
+    #[arg(long, default_value_t = 20)]
     operations_per_user: u32,
     #[arg(long, default_value_t = 1)]
     warmup_operations: u32,
+    #[arg(long, default_value_t = 3)]
+    repetitions: u32,
     #[arg(long, default_value_t = 100)]
     seed_users: u32,
     #[arg(long, default_value_t = 10_000)]
     batch_size: u64,
-    #[arg(long, default_value_t = 32)]
+    #[arg(long, default_value_t = 128)]
     max_connections: u32,
     #[arg(long, default_value = "results/raw/latest.json")]
     output: PathBuf,
@@ -56,6 +58,14 @@ struct MatrixArgs {
     postgres_dsn: Option<String>,
     #[arg(long, env = "REMUXBENCH_MARIADB_DSN")]
     mariadb_dsn: Option<String>,
+    #[arg(long, env = "REMUXBENCH_MONGODB_URI")]
+    mongodb_uri: Option<String>,
+    #[arg(
+        long,
+        env = "REMUXBENCH_MONGODB_DATABASE",
+        default_value = "remuxbench"
+    )]
+    mongodb_database: String,
     #[arg(long, env = "REMUXBENCH_ARANGO_URL")]
     arango_url: Option<String>,
     #[arg(long, env = "REMUXBENCH_ARANGO_DATABASE")]
@@ -116,6 +126,7 @@ async fn matrix(args: MatrixArgs) -> Result<()> {
         args.users.iter().all(|n| *n > 0 && *n <= 100),
         "concurrency must be 1..=100"
     );
+    anyhow::ensure!(args.repetitions > 0, "repetitions must be at least one");
     let arango = match (
         args.arango_url,
         args.arango_database,
@@ -134,6 +145,8 @@ async fn matrix(args: MatrixArgs) -> Result<()> {
     let config = AdapterConfig {
         postgres_dsn: args.postgres_dsn,
         mariadb_dsn: args.mariadb_dsn,
+        mongodb_uri: args.mongodb_uri,
+        mongodb_database: args.mongodb_database,
         arango,
         sqlite_path: args.sqlite_path,
         duckdb_path: args.duckdb_path,
@@ -154,6 +167,7 @@ async fn matrix(args: MatrixArgs) -> Result<()> {
             user_concurrency: args.users,
             operations_per_user: args.operations_per_user,
             warmup_operations: args.warmup_operations,
+            repetitions: args.repetitions,
             seed_users: args.seed_users,
             batch_size: args.batch_size,
         },
@@ -187,6 +201,7 @@ async fn merge(args: MergeArgs) -> Result<()> {
                 && run.configuration.operations_per_user
                     == merged.configuration.operations_per_user
                 && run.configuration.warmup_operations == merged.configuration.warmup_operations
+                && run.configuration.repetitions == merged.configuration.repetitions
                 && run.configuration.seed_users == merged.configuration.seed_users,
             "matrix configuration differs in {}",
             path.display()
@@ -208,6 +223,9 @@ async fn merge(args: MergeArgs) -> Result<()> {
             .measurements
             .retain(|item| !replacements.contains(item.engine.as_str()));
         merged
+            .validations
+            .retain(|item| !replacements.contains(item.engine.as_str()));
+        merged
             .plans
             .retain(|item| !replacements.contains(item.engine.as_str()));
         merged
@@ -216,6 +234,7 @@ async fn merge(args: MergeArgs) -> Result<()> {
             .append(&mut run.configuration.engines);
         merged.loads.append(&mut run.loads);
         merged.measurements.append(&mut run.measurements);
+        merged.validations.append(&mut run.validations);
         merged.plans.append(&mut run.plans);
         merged.warnings.append(&mut run.warnings);
     }

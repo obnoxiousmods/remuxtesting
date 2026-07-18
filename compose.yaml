@@ -37,6 +37,7 @@ services:
 
   arangodb:
     image: arangodb:3.12.7
+    command: ["arangod", "--rocksdb.block-cache-size=2147483648"]
     environment:
       ARANGO_ROOT_PASSWORD: remuxbench-local
     ports: ["127.0.0.1:28529:8529"]
@@ -48,3 +49,29 @@ services:
     deploy:
       resources:
         limits: {cpus: "8", memory: 8G}
+
+  mongodb:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "remuxbench", "--bind_ip_all", "--wiredTigerCacheSizeGB", "2"]
+    ports: ["127.0.0.1:27018:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits: {cpus: "8", memory: 8G}
+
+  mongodb-init:
+    image: mongo:8.0
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        mongosh --host mongodb:27017 --quiet --eval
+        "try { rs.status().ok } catch (e) { rs.initiate({_id:'remuxbench',members:[{_id:0,host:'mongodb:27017'}]}) }"

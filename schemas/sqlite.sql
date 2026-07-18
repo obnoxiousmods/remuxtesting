@@ -38,7 +38,7 @@ CREATE TABLE popularity_agg (
 ) WITHOUT ROWID;
 
 CREATE INDEX idx_media_kind_available ON media(kind, COALESCE(digital_released_at, released_at, '1900-01-01'), id) WHERE enabled = 1;
-CREATE INDEX idx_media_parent_kind_release ON media(parent_id, kind, COALESCE(digital_released_at, released_at, '1900-01-01') DESC);
+CREATE INDEX idx_media_parent_kind_release ON media(parent_id, kind, COALESCE(digital_released_at, released_at, '1900-01-01'), id);
 CREATE INDEX idx_media_grandparent_kind ON media(grandparent_id, kind, id);
 CREATE INDEX idx_media_lower_title ON media(lower(title), id);
 CREATE INDEX idx_tags_tag_media ON media_tags(tag COLLATE NOCASE, media_id);
@@ -48,4 +48,4 @@ CREATE INDEX idx_ums_continue ON user_media_state(user_id, last_played_at DESC, 
 CREATE INDEX idx_ums_user_play_state ON user_media_state(user_id, play_count, playback_position, media_id, last_played_at, played_at);
 CREATE INDEX idx_history_user_event_created ON watch_history(user_id, event_type, created_at DESC, media_id, position_ticks, completed);
 CREATE INDEX idx_history_media_created ON watch_history(media_id, created_at DESC);
-CREATE INDEX idx_popularity_period_rank ON popularity_agg(period, period_key, average DESC, media_id) WHERE latest = 1;
+CREATE INDEX idx_popularity_period_rank ON popularity_agg(period, period_key, average DESC, media_id DESC) WHERE latest = 1;

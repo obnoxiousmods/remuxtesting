@@ -84,8 +84,8 @@ CAST('2000-01-01 00:00:00' AS DATETIME)+INTERVAL (seq%9490) DAY,IF(seq%3=0,NULL,
 (seq%101)/10.0,600+seq%10000,seq%101<>0,seq%997=0,CAST('2000-01-01 00:00:00' AS DATETIME)+INTERVAL (seq%9490) DAY,CAST('2000-01-01 00:00:00' AS DATETIME)+INTERVAL (seq%9490) DAY,'{{"source":"synthetic","version":1}}'
 FROM seq_0_to_999999 WHERE seq<{records};
 INSERT INTO media_tags SELECT UNHEX(LPAD(HEX(seq),32,'0')),ELT(seq%6+1,'provider:Netflix','children','drama','comedy','music','documentary') FROM seq_0_to_999999 WHERE seq<{records} AND seq%5=0;
-INSERT INTO media_relations SELECT UNHEX(CONCAT('10',LPAD(HEX(seq),30,'0'))),UNHEX(LPAD(HEX(seq-seq%20),32,'0')),UNHEX(LPAD(HEX(seq),32,'0')),seq%100,'similar' FROM seq_0_to_999999 WHERE seq>0 AND seq<{records} AND seq%20<>0;
-INSERT INTO popularity_agg SELECT UNHEX(LPAD(HEX(seq),32,'0')),'all','all',MOD(seq*2654435761,100000)/100.0,TRUE FROM seq_0_to_999999 WHERE seq<{records};
+INSERT INTO media_relations SELECT UNHEX(CONCAT('10',LPAD(HEX(seq),30,'0'))),UNHEX(LPAD(HEX(seq-seq%20),32,'0')),UNHEX(LPAD(HEX(seq),32,'0')),seq%100,'actor' FROM seq_0_to_999999 WHERE seq>0 AND seq<{records} AND seq%20<>0;
+INSERT INTO popularity_agg SELECT UNHEX(LPAD(HEX(seq),32,'0')),'monthly','latest',MOD(seq*2654435761,100000)/100.0,TRUE FROM seq_0_to_999999 WHERE seq<{records};
 INSERT IGNORE INTO user_media_state
 SELECT UNHEX(CONCAT('01',LPAD(HEX(u.seq),30,'0'))),UNHEX(LPAD(HEX(MOD(u.seq*997+m.seq,{records})),32,'0')),m.seq%17=0,m.seq%4,IF(m.seq%3=0,0,m.seq*10000000),CAST('2026-01-01 00:00:00' AS DATETIME)+INTERVAL (m.seq%180) DAY,CAST('2026-01-01 00:00:00' AS DATETIME)+INTERVAL (m.seq%180) DAY
 FROM seq_0_to_99 u CROSS JOIN seq_0_to_999 m WHERE u.seq<{users} AND m.seq<{state_count};
@@ -98,56 +98,55 @@ INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,completed,c
         Ok(())
     }
 
-    async fn execute(&self, w: Workload, seed: u64, user_index: u32) -> Result<()> {
+    async fn execute(&self, w: Workload, seed: u64, user_index: u32) -> Result<u64> {
         let id = self.id(seed)?;
         let user = Self::bytes(&user_hex(user_index))?;
         match w {
             Workload::PointLookup => {
-                self.fetch(sqlx::query("SELECT * FROM media WHERE id=?").bind(id))
-                    .await?;
+                Ok(self.fetch(sqlx::query("SELECT * FROM media WHERE id=?").bind(id)).await?.len() as u64)
             }
             Workload::LibraryBrowse => {
-                self.fetch(sqlx::query("SELECT id,title,rating_critic FROM media WHERE kind=? AND enabled=1 ORDER BY available_at DESC,id LIMIT 50").bind(["movie","series","episode","track","album","tv_channel"][(seed%6)as usize])).await?;
+                Ok(self.fetch(sqlx::query("SELECT id,title,rating_critic FROM media WHERE kind=? AND enabled=1 ORDER BY available_at DESC,id DESC LIMIT 50").bind(["movie","series","episode","track","album","tv_channel"][(seed%6)as usize])).await?.len() as u64)
             }
             Workload::PrefixSearch => {
                 let prefix = format!(
                     "media {:09}%",
                     (seed % self.records.load(Ordering::Relaxed)) / 1000
                 );
-                self.fetch(sqlx::query("SELECT id,title,kind FROM media WHERE title_folded LIKE ? ORDER BY title_folded,id LIMIT 50").bind(prefix)).await?;
+                Ok(self.fetch(sqlx::query("SELECT id,title,kind FROM media WHERE title_folded LIKE ? ORDER BY title_folded,id LIMIT 50").bind(prefix)).await?.len() as u64)
             }
             Workload::TagFilter => {
-                self.fetch(sqlx::query("SELECT m.id,m.title FROM media m JOIN media_tags t ON t.media_id=m.id WHERE t.tag=? ORDER BY m.id LIMIT 50").bind(["provider:Netflix","children","drama","comedy","music","documentary"][(seed%6)as usize])).await?;
+                Ok(self.fetch(sqlx::query("SELECT m.id,m.title FROM media m JOIN media_tags t ON t.media_id=m.id WHERE t.tag=? ORDER BY m.id LIMIT 50").bind(["provider:Netflix","children","drama","comedy","music","documentary"][(seed%6)as usize])).await?.len() as u64)
             }
             Workload::RelationNeighbors => {
                 let root = Self::bytes(&ordered_hex(
                     (seed % self.records.load(Ordering::Relaxed)) / 20 * 20,
                 ))?;
-                self.fetch(sqlx::query("SELECT m.id,m.title,r.weight FROM media_relations r JOIN media m ON m.id=r.right_media_id WHERE r.left_media_id=? AND r.role='similar' ORDER BY r.weight,m.id LIMIT 50").bind(root)).await?;
+                Ok(self.fetch(sqlx::query("SELECT m.id,m.title,r.weight FROM media_relations r JOIN media m ON m.id=r.right_media_id WHERE r.left_media_id=? AND r.role='actor' ORDER BY r.weight,m.id LIMIT 50").bind(root)).await?.len() as u64)
             }
             Workload::HierarchyChildren => {
                 let root = Self::bytes(&ordered_hex(
                     (seed % self.records.load(Ordering::Relaxed)) / 100 * 100,
                 ))?;
-                self.fetch(sqlx::query("SELECT id,title,kind FROM media WHERE parent_id=? ORDER BY kind,available_at DESC,id LIMIT 100").bind(root)).await?;
+                Ok(self.fetch(sqlx::query("SELECT id,title,kind FROM media WHERE parent_id=? ORDER BY kind DESC,available_at DESC,id DESC LIMIT 100").bind(root)).await?.len() as u64)
             }
             Workload::ContinueWatching => {
-                self.fetch(sqlx::query("SELECT m.id,m.title,s.playback_position FROM user_media_state s JOIN media m ON m.id=s.media_id WHERE s.user_id=? AND s.playback_position>0 ORDER BY s.last_played_at DESC LIMIT 50").bind(user)).await?;
+                Ok(self.fetch(sqlx::query("SELECT m.id,m.title,s.playback_position FROM user_media_state s JOIN media m ON m.id=s.media_id WHERE s.user_id=? AND s.playback_position>0 ORDER BY s.last_played_at DESC LIMIT 50").bind(user)).await?.len() as u64)
             }
             Workload::WatchHistory => {
-                self.fetch(sqlx::query("SELECT media_id,position_ticks,completed,created_at FROM watch_history WHERE user_id=? AND event_type='playback_stop' ORDER BY created_at DESC LIMIT 100").bind(user)).await?;
+                Ok(self.fetch(sqlx::query("SELECT media_id,position_ticks,completed,created_at FROM watch_history WHERE user_id=? AND event_type='playback_stop' ORDER BY created_at DESC LIMIT 100").bind(user)).await?.len() as u64)
             }
             Workload::PopularityTop => {
-                self.fetch(sqlx::query("SELECT m.id,m.title,p.average FROM popularity_agg p JOIN media m ON m.id=p.media_id WHERE p.period='all' AND p.period_key='all' AND p.latest=1 ORDER BY p.average DESC,p.media_id LIMIT 100")).await?;
+                Ok(self.fetch(sqlx::query("SELECT m.id,m.title,p.average FROM popularity_agg p JOIN media m ON m.id=p.media_id WHERE p.period='monthly' AND p.period_key='latest' AND p.latest=1 ORDER BY p.average DESC,p.media_id DESC LIMIT 100")).await?.len() as u64)
             }
             Workload::StateWrite => {
                 let mut tx = self.pool.begin().await?;
-                sqlx::query("INSERT INTO user_media_state(user_id,media_id,playback_position,last_played_at) VALUES(?,?,?,CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE playback_position=VALUES(playback_position),last_played_at=VALUES(last_played_at)").bind(&user).bind(&id).bind((seed%10_000)*10_000_000).execute(&mut *tx).await?;
-                sqlx::query("INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,created_at) VALUES(?,?,'progress',?,CURRENT_TIMESTAMP(6))").bind(user).bind(id).bind((seed%10_000)*10_000_000).execute(&mut *tx).await?;
+                let state = sqlx::query("INSERT INTO user_media_state(user_id,media_id,playback_position,last_played_at) VALUES(?,?,?,CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE playback_position=VALUES(playback_position),last_played_at=VALUES(last_played_at)").bind(&user).bind(&id).bind((seed%10_000)*10_000_000).execute(&mut *tx).await?.rows_affected();
+                let history = sqlx::query("INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,created_at) VALUES(?,?,'progress',?,CURRENT_TIMESTAMP(6))").bind(user).bind(id).bind((seed%10_000)*10_000_000).execute(&mut *tx).await?.rows_affected();
                 tx.commit().await?;
+                Ok(state.min(1) + history)
             }
         }
-        Ok(())
     }
 
     async fn counts(&self) -> Result<Counts> {
@@ -171,7 +170,7 @@ INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,completed,c
                 "EXPLAIN FORMAT=JSON SELECT * FROM media WHERE id=UNHEX('00000000000000000000000000000001')"
             }
             Workload::LibraryBrowse => {
-                "EXPLAIN FORMAT=JSON SELECT id,title FROM media WHERE kind='movie' AND enabled=1 ORDER BY available_at DESC,id LIMIT 50"
+                "EXPLAIN FORMAT=JSON SELECT id,title FROM media WHERE kind='movie' AND enabled=1 ORDER BY available_at DESC,id DESC LIMIT 50"
             }
             Workload::PrefixSearch => {
                 "EXPLAIN FORMAT=JSON SELECT id FROM media WHERE title_folded LIKE 'media 000000000%' ORDER BY title_folded,id LIMIT 50"
@@ -183,7 +182,7 @@ INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,completed,c
                 "EXPLAIN FORMAT=JSON SELECT right_media_id FROM media_relations WHERE left_media_id=UNHEX('00000000000000000000000000000001')"
             }
             Workload::HierarchyChildren => {
-                "EXPLAIN FORMAT=JSON SELECT id FROM media WHERE parent_id=UNHEX('00000000000000000000000000000000') ORDER BY kind LIMIT 100"
+                "EXPLAIN FORMAT=JSON SELECT id FROM media WHERE parent_id=UNHEX('00000000000000000000000000000000') ORDER BY kind DESC,available_at DESC,id DESC LIMIT 100"
             }
             Workload::ContinueWatching => {
                 "EXPLAIN FORMAT=JSON SELECT media_id FROM user_media_state WHERE user_id=UNHEX('01000000000000000000000000000000') AND playback_position>0 ORDER BY last_played_at DESC LIMIT 50"
@@ -192,7 +191,7 @@ INSERT INTO watch_history(user_id,media_id,event_type,position_ticks,completed,c
                 "EXPLAIN FORMAT=JSON SELECT media_id FROM watch_history WHERE user_id=UNHEX('01000000000000000000000000000000') AND event_type='playback_stop' ORDER BY created_at DESC LIMIT 100"
             }
             Workload::PopularityTop => {
-                "EXPLAIN FORMAT=JSON SELECT media_id FROM popularity_agg WHERE period='all' AND period_key='all' AND latest=1 ORDER BY average DESC LIMIT 100"
+                "EXPLAIN FORMAT=JSON SELECT media_id FROM popularity_agg WHERE period='monthly' AND period_key='latest' AND latest=1 ORDER BY average DESC,media_id DESC LIMIT 100"
             }
             Workload::StateWrite => {
                 return Ok("transactional upsert + append; inspect schemas/mariadb.sql".into());
