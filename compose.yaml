@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:18.4-alpine
+    environment:
+      POSTGRES_DB: remuxbench
+      POSTGRES_USER: remuxbench
+      POSTGRES_PASSWORD: remuxbench-local
+    ports: ["127.0.0.1:25432:5432"]
+    shm_size: 2gb
+    command: ["postgres", "-c", "shared_buffers=2GB", "-c", "effective_cache_size=6GB", "-c", "max_connections=150"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U remuxbench -d remuxbench"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits: {cpus: "8", memory: 8G}
+
+  mariadb:
+    image: mariadb:12.3.2
+    environment:
+      MARIADB_DATABASE: remuxbench
+      MARIADB_USER: remuxbench
+      MARIADB_PASSWORD: remuxbench-local
+      MARIADB_ROOT_PASSWORD: root-local
+    ports: ["127.0.0.1:23306:3306"]
+    command: ["--innodb-buffer-pool-size=2G", "--max-connections=150"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits: {cpus: "8", memory: 8G}
+
+  arangodb:
+    image: arangodb:3.12.7
+    environment:
+      ARANGO_ROOT_PASSWORD: remuxbench-local
+    ports: ["127.0.0.1:28529:8529"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --user=root --password=remuxbench-local http://127.0.0.1:8529/_api/version >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits: {cpus: "8", memory: 8G}

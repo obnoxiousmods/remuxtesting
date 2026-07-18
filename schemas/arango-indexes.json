@@ -1,0 +1,26 @@
+{
+  "media": [
+    {"name":"media_kind_available","type":"persistent","fields":["kind","enabled","available_at","_key"],"storedValues":["title","rating_critic"]},
+    {"name":"media_parent_kind_release","type":"persistent","fields":["parent_id","kind","available_at","_key"]},
+    {"name":"media_grandparent_kind","type":"persistent","fields":["grandparent_id","kind","_key"]},
+    {"name":"media_title_folded","type":"persistent","fields":["title_folded","_key"]},
+    {"name":"media_tags","type":"persistent","fields":["tags[*]","_key"]}
+  ],
+  "media_relations": [
+    {"name":"relation_unique","type":"persistent","fields":["_from","_to","role"],"unique":true},
+    {"name":"relation_out_role_weight","type":"persistent","fields":["_from","role","weight","_to"]},
+    {"name":"relation_in_role","type":"persistent","fields":["_to","role","_from"]}
+  ],
+  "user_media_state": [
+    {"name":"ums_unique","type":"persistent","fields":["user_id","media_id"],"unique":true},
+    {"name":"ums_continue","type":"persistent","fields":["user_id","last_played_at","media_id"],"storedValues":["play_count","playback_position","played_at"]},
+    {"name":"ums_play_state","type":"persistent","fields":["user_id","play_count","playback_position","media_id"]}
+  ],
+  "watch_history": [
+    {"name":"history_user_event_created","type":"persistent","fields":["user_id","event_type","created_at"],"storedValues":["media_id","position_ticks","completed"]},
+    {"name":"history_media_created","type":"persistent","fields":["media_id","created_at"]}
+  ],
+  "popularity_agg": [
+    {"name":"popularity_period_rank","type":"persistent","fields":["period","period_key","latest","average","media_id"]}
+  ]
+}
