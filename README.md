@@ -34,6 +34,11 @@ close to Remux instead of benchmarking through a Python abstraction.
 See [the porting audit](docs/PORTING_AUDIT.md) and [index review](docs/INDEX_REVIEW.md) for the
 engine-specific semantics.
 
+For the read-only audit of Remux code paths that could materially benefit from another backend or a
+specialized index, see [the backend-specific performance audit](reports/REMUX_BACKEND_CODE_AUDIT.md).
+It separates measured current behavior from future scale arguments and lists the missing native
+best-chance workloads required before changing the primary database recommendation.
+
 ## Build and test
 
 ```bash
