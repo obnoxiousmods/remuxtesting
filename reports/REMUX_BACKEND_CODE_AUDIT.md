@@ -57,7 +57,7 @@ not be treated as stable benchmark distributions.
 
 | Remux path | Current query behavior | Measurement | Backend/index with real upside | Confidence and present impact |
 |---|---|---:|---|---|
-| title substring search and count | `title LIKE '%term%'`; current B-tree cannot seek | production SQLite count: **956.6 ms**, 5,847 matches | PostgreSQL `pg_trgm` GIN/GiST, or SQLite FTS5 trigram | **High** algorithmic confidence; likely the largest interactive query win when a total count is requested |
+| title substring search and count | `title LIKE '%term%'`; current B-tree cannot seek | repeated production SQLite count: **189.1 ms median**, 5,847 matches; PostgreSQL GIN trigram: **13.3 ms pooled median** | PostgreSQL `pg_trgm` GIN/GiST, or SQLite FTS5 trigram | **Measured high** for PostgreSQL on a selective four-character term; SQLite FTS5 still needs the same A/B |
 | same substring count at 1M synthetic rows | full scan on all current ports | SQLite warm **538.5 ms** (cold 5,928.0), PostgreSQL **184.1 ms**, MariaDB **483.2 ms** | native trigram/FTS index, not merely a backend swap | **High**; PostgreSQL's parallel scan already helps, but it is still the wrong asymptotic plan |
 | Instant Mix feature ranking | arithmetic squared distance over all eligible rows, then `ORDER BY ... RANDOM()` | production SQLite: **75.9 ms** for 50 results across 17,044 feature rows | PostgreSQL + pgvector HNSW/IVFFlat or MariaDB native VECTOR INDEX | **High** future upside; **moderate today** because only 13,871 of 104,729 tracks have features |
 | batched genre recommendation | materialized CTEs, relation joins, aggregation, and `ROW_NUMBER() OVER (PARTITION BY ...)` | production SQLite: **326.8 ms** for 500 candidates from 10 supplied genre IDs | PostgreSQL parallel/hash/window plan; MariaDB must also be tested | **Medium-high**; this exact path is absent from the current scorecard |
@@ -76,8 +76,11 @@ catalog maintenance are credible stress points.
 
 `Media::get_by_filter` turns `title_contains` into a leading-wildcard `LIKE`. The limited result page
 can appear fast after matching rows are found, while the separate count still scans the title index.
-The private snapshot reproduced exactly that shape: the count took 956.6 ms even though the ordered
-20-row result query took 0.4 ms.
+The private snapshot reproduced exactly that shape. An initial count observation took 956.6 ms, but
+a later controlled 30-run series found a more representative 189.1 ms median with periodic 1.2-second
+outliers. The follow-up PostgreSQL `pg_trgm` A/B reduced pooled one-client median count latency to
+13.3 ms. See [the complete trigram A/B](POSTGRES_TRGM_AB.md); the repeated distribution supersedes
+the single observation for user-visible estimates.
 
 PostgreSQL's official `pg_trgm` operator classes support indexed `LIKE`/`ILIKE` searches. SQLite's
 official FTS5 trigram tokenizer can also accelerate substring `LIKE`/`GLOB`. Therefore the fair

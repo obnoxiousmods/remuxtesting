@@ -39,6 +39,10 @@ specialized index, see [the backend-specific performance audit](reports/REMUX_BA
 It separates measured current behavior from future scale arguments and lists the missing native
 best-chance workloads required before changing the primary database recommendation.
 
+The production-title [`pg_trgm` A/B](reports/POSTGRES_TRGM_AB.md) follows up on the largest search
+opportunity with exact-cardinality PostgreSQL scan-versus-GIN results, repeated SQLite reference
+timings, 1/10/100-client measurements, index cost, and short-query limitations.
+
 ## Build and test
 
 ```bash

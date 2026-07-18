@@ -23,9 +23,12 @@
       "name": "production_sqlite_title_substring_count",
       "rows_scanned": 1332374,
       "matches": 5847,
-      "elapsed_ms": 956.55,
+      "original_single_observation_ms": 956.55,
+      "repeated_samples": 30,
+      "repeated_median_ms": 189.1275,
+      "repeated_p95_ms": 1232.948,
       "plan_summary": "covering title index scan",
-      "note": "leading-wildcard LIKE count"
+      "note": "leading-wildcard LIKE count; repeated median supersedes the original single observation"
     },
     {
       "name": "synthetic_1m_title_substring_count",
