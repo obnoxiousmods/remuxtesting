@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-07-18",
+  "run_kind": "production_title_copy_postgres_trgm_ab",
+  "remux_source_revision": "0242e386cac34e01fce51be481f66d8b5ff65fa4",
+  "safety": {
+    "live_remux_queried": false,
+    "live_remux_changed": false,
+    "temporary_database_dropped": true,
+    "isolated_postgres_stopped": true,
+    "private_values_published": false
+  },
+  "data": {
+    "media_rows": 1332374,
+    "matches": 5847,
+    "term_length": 4,
+    "match_fraction": 0.004388407,
+    "raw_term_published": false
+  },
+  "postgres": {
+    "version": "18.4",
+    "shared_buffers": "2GB",
+    "max_parallel_workers_per_gather": 2,
+    "baseline_plan": "parallel sequential scan",
+    "indexed_plan": "GIN bitmap index scan plus heap recheck",
+    "index": {
+      "method": "gin",
+      "expression": "lower(title) gin_trgm_ops",
+      "bytes": 73302016,
+      "warm_rebuild_wall_s": 7.263
+    },
+    "restart_first_execution_ms": {
+      "baseline": 249.971,
+      "trigram": 174.459,
+      "cold_cache_claimed": false
+    },
+    "warm_server_execution": [
+      {
+        "query": "substring_count",
+        "samples": 15,
+        "baseline_median_ms": 223.269,
+        "baseline_p95_ms": 239.334,
+        "trigram_median_ms": 20.011,
+        "trigram_p95_ms": 24.41,
+        "median_saved_ms": 203.258,
+        "median_reduction_pct": 91.04,
+        "median_speedup": 11.16
+      },
+      {
+        "query": "substring_ordered_page_20",
+        "samples": 15,
+        "baseline_median_ms": 226.165,
+        "baseline_p95_ms": 244.025,
+        "trigram_median_ms": 22.254,
+        "trigram_p95_ms": 26.14,
+        "median_saved_ms": 203.911,
+        "median_reduction_pct": 90.16,
+        "median_speedup": 10.16
+      }
+    ]
+  },
+  "sqlite_reference": {
+    "plan": "covering idx_media_title scan",
+    "warmups": 5,
+    "samples": 30,
+    "median_ms": 189.1275,
+    "p95_ms": 1232.948,
+    "mean_ms": 294.731933,
+    "min_ms": 151.574,
+    "max_ms": 1242.248,
+    "previous_single_observation_ms": 956.55,
+    "interpretation": "The repeated median supersedes the prior single observation as the central estimate."
+  },
+  "pgbench": {
+    "duration_s_per_cell": 15,
+    "protocol": "prepared",
+    "percentile_order_index": "floor((n - 1) * p) + 1",
+    "failed_transactions": 0,
+    "cells": [
+      {
+        "clients": 1,
+        "baseline": {"samples": 66, "p50_ms": 227.43, "p95_ms": 243.539, "p99_ms": 244.533, "transactions_s": 4.38616},
+        "trigram": {"samples": 799, "p50_ms": 13.264, "p95_ms": 19.044, "p99_ms": 284.641, "transactions_s": 53.293288},
+        "p50_reduction_pct": 94.168,
+        "p95_reduction_pct": 92.18,
+        "throughput_speedup": 12.15
+      },
+      {
+        "clients": 10,
+        "baseline": {"samples": 119, "p50_ms": 944.426, "p95_ms": 2803.192, "p99_ms": 2919.371, "transactions_s": 7.56106},
+        "trigram": {"samples": 5768, "p50_ms": 13.857, "p95_ms": 29.023, "p99_ms": 437.003, "transactions_s": 385.866941},
+        "p50_reduction_pct": 98.533,
+        "p95_reduction_pct": 98.965,
+        "throughput_speedup": 51.03
+      },
+      {
+        "clients": 100,
+        "baseline": {"samples": 176, "p50_ms": 8914.615, "p95_ms": 20843.685, "p99_ms": 20889.411, "transactions_s": 8.260644},
+        "trigram": {"samples": 5677, "p50_ms": 127.043, "p95_ms": 1308.265, "p99_ms": 2307.617, "transactions_s": 343.880829},
+        "p50_reduction_pct": 98.575,
+        "p95_reduction_pct": 93.723,
+        "throughput_speedup": 41.63
+      }
+    ]
+  },
+  "limitations": [
+    "query-only test, not a full Remux HTTP endpoint",
+    "one fixed selective four-character term",
+    "15-second concurrency cells are diagnostic rather than capacity-soak tests",
+    "host page cache was not and could not safely be cleared",
+    "SQLite FTS5 trigram was not tested in this A/B",
+    "index maintenance and production concurrent-build cost were not measured"
+  ]
+}

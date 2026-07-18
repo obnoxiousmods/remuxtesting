@@ -10,7 +10,8 @@ use tokio::sync::Barrier;
 use crate::{
     adapters::DatabaseAdapter,
     model::{
-        BenchmarkRun, HostInfo, LoadMeasurement, Measurement, QueryPlan, RunConfiguration, Workload,
+        BenchmarkRun, HostInfo, LoadMeasurement, Measurement, QueryPlan, RunConfiguration,
+        ValidationMeasurement, Workload,
     },
 };
 
@@ -20,6 +21,7 @@ pub struct MatrixOptions {
     pub user_concurrency: Vec<u32>,
     pub operations_per_user: u32,
     pub warmup_operations: u32,
+    pub repetitions: u32,
     pub seed_users: u32,
     pub batch_size: u64,
 }
@@ -29,7 +31,7 @@ pub async fn run_matrix(
     options: MatrixOptions,
 ) -> Result<BenchmarkRun> {
     let mut run = BenchmarkRun {
-        schema_version: 1,
+        schema_version: 2,
         git_revision: git_revision(),
         host: host_info(),
         configuration: RunConfiguration {
@@ -38,14 +40,17 @@ pub async fn run_matrix(
             user_concurrency: options.user_concurrency.clone(),
             operations_per_user: options.operations_per_user,
             warmup_operations: options.warmup_operations,
+            repetitions: options.repetitions,
             seed_users: options.seed_users,
         },
         loads: Vec::new(),
         measurements: Vec::new(),
+        validations: Vec::new(),
         plans: Vec::new(),
         warnings: vec![
             "Measurements share the host with live services; inspect host and engine configuration before generalizing.".into(),
             "The 1,000,000,000-record case is projected from measured scales and is never labeled measured.".into(),
+            "All latency measurements are warm-cache trials; cold-start behavior is reported separately when available.".into(),
         ],
     };
 
@@ -78,6 +83,25 @@ pub async fn run_matrix(
                 counts,
             });
 
+            for workload in Workload::READS {
+                for seed in [0, 1, 17, 997] {
+                    let rows = adapter.execute(workload, seed, 0).await.with_context(|| {
+                        format!(
+                            "validate {} records={records} workload={workload} seed={seed}",
+                            adapter.name()
+                        )
+                    })?;
+                    run.validations.push(ValidationMeasurement {
+                        engine: adapter.name().into(),
+                        records,
+                        workload,
+                        seed,
+                        user_index: 0,
+                        rows,
+                    });
+                }
+            }
+
             for workload in Workload::ALL {
                 let plan = adapter
                     .explain(workload, records)
@@ -89,25 +113,67 @@ pub async fn run_matrix(
                     workload,
                     plan,
                 });
+            }
+
+            for trial in 0..options.repetitions {
+                let mut workloads = Workload::READS.to_vec();
+                let workload_rotation =
+                    (trial as usize + records.ilog10() as usize) % workloads.len();
+                workloads.rotate_left(workload_rotation);
+                if trial % 2 == 1 {
+                    workloads.reverse();
+                }
+                let mut user_order = options.user_concurrency.clone();
+                let user_rotation = trial as usize % user_order.len();
+                user_order.rotate_left(user_rotation);
+                for workload in workloads {
+                    for &users in &user_order {
+                        eprintln!(
+                            "[{}] records={} trial={} users={} workload={}",
+                            adapter.name(),
+                            records,
+                            trial,
+                            users,
+                            workload
+                        );
+                        let measurement = run_workload(
+                            Arc::clone(&adapter),
+                            &version,
+                            records,
+                            users,
+                            workload,
+                            trial,
+                            options.operations_per_user,
+                            options.warmup_operations,
+                        )
+                        .await;
+                        run.measurements.push(measurement);
+                    }
+                }
+            }
+            for trial in 0..options.repetitions {
                 for &users in &options.user_concurrency {
                     eprintln!(
-                        "[{}] records={} users={} workload={}",
+                        "[{}] records={} trial={} users={} workload={}",
                         adapter.name(),
                         records,
+                        trial,
                         users,
-                        workload
+                        Workload::StateWrite
                     );
-                    let measurement = run_workload(
-                        Arc::clone(&adapter),
-                        &version,
-                        records,
-                        users,
-                        workload,
-                        options.operations_per_user,
-                        options.warmup_operations,
-                    )
-                    .await;
-                    run.measurements.push(measurement);
+                    run.measurements.push(
+                        run_workload(
+                            Arc::clone(&adapter),
+                            &version,
+                            records,
+                            users,
+                            Workload::StateWrite,
+                            trial,
+                            options.operations_per_user,
+                            options.warmup_operations,
+                        )
+                        .await,
+                    );
                 }
             }
         }
@@ -115,18 +181,34 @@ pub async fn run_matrix(
     Ok(run)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_workload(
     adapter: Arc<dyn DatabaseAdapter>,
     version: &str,
     records: u64,
     users: u32,
     workload: Workload,
+    trial: u32,
     operations_per_user: u32,
     warmup_operations: u32,
 ) -> Measurement {
-    let operations_per_user = operations_per_user.max(100_u32.div_ceil(users));
-    for i in 0..warmup_operations {
-        let _ = adapter.execute(workload, mix_seed(records, 0, i), 0).await;
+    let operations_per_user = operations_per_user.max(200_u32.div_ceil(users));
+    let warmups = (0..users)
+        .map(|user| {
+            let adapter = Arc::clone(&adapter);
+            tokio::spawn(async move {
+                for operation in 0..warmup_operations {
+                    let _ = adapter
+                        .execute(workload, mix_seed(records, trial, user, operation), user)
+                        .await;
+                }
+            })
+        })
+        .collect::<Vec<_>>();
+    for result in join_all(warmups).await {
+        if let Err(error) = result {
+            eprintln!("[{}] warmup task failed: {error}", adapter.name());
+        }
     }
     let barrier = Arc::new(Barrier::new(users as usize + 1));
     let histogram = Arc::new(Mutex::new(
@@ -144,10 +226,10 @@ async fn run_workload(
                 for operation in 0..operations_per_user {
                     let started = Instant::now();
                     match adapter
-                        .execute(workload, mix_seed(records, user, operation), user)
+                        .execute(workload, mix_seed(records, trial, user, operation), user)
                         .await
                     {
-                        Ok(()) => {
+                        Ok(_) => {
                             let micros = started.elapsed().as_micros().clamp(1, 600_000_000) as u64;
                             let _ = histogram.lock().record(micros);
                         }
@@ -162,7 +244,15 @@ async fn run_workload(
         .collect::<Vec<_>>();
     let started = Instant::now();
     barrier.wait().await;
-    let _ = join_all(tasks).await;
+    for result in join_all(tasks).await {
+        if let Err(error) = result {
+            eprintln!("[{}] measured task failed: {error}", adapter.name());
+            errors.fetch_add(
+                operations_per_user as u64,
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        }
+    }
     let elapsed = started.elapsed();
     let histogram = histogram.lock();
     Measurement::measured(
@@ -171,19 +261,21 @@ async fn run_workload(
         records,
         users,
         workload,
+        trial,
         &histogram,
         elapsed,
         errors.load(std::sync::atomic::Ordering::Relaxed),
     )
 }
 
-fn mix_seed(records: u64, user: u32, operation: u32) -> u64 {
+fn mix_seed(records: u64, trial: u32, user: u32, operation: u32) -> u64 {
     if records == 0 {
         return 0;
     }
     (user as u64)
         .wrapping_mul(0x9e3779b97f4a7c15)
-        .wrapping_add(operation as u64 * 0xbf58476d1ce4e5b9)
+        .wrapping_add((trial as u64).wrapping_mul(0x94d049bb133111eb))
+        .wrapping_add((operation as u64).wrapping_mul(0xbf58476d1ce4e5b9))
         % records
 }
 

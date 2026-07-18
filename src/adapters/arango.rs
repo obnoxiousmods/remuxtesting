@@ -137,10 +137,10 @@ impl ArangoAdapter {
                 "FOR m IN media FILTER @tag IN m.tags SORT m._key LIMIT 50 RETURN KEEP(m,'_key','title')"
             }
             Workload::RelationNeighbors => {
-                "FOR r IN media_relations FILTER r._from==CONCAT('media/',@key) AND r.role=='similar' SORT r.weight,r._to LIMIT 50 RETURN {media:DOCUMENT(r._to),weight:r.weight}"
+                "FOR r IN media_relations FILTER r._from==CONCAT('media/',@key) AND r.role=='actor' SORT r.weight,r._to LIMIT 50 RETURN {media:DOCUMENT(r._to),weight:r.weight}"
             }
             Workload::HierarchyChildren => {
-                "FOR m IN media FILTER m.parent_id==@key SORT m.kind,m.available_at DESC,m._key LIMIT 100 RETURN KEEP(m,'_key','title','kind')"
+                "FOR m IN media FILTER m.parent_id==@key SORT m.kind DESC,m.available_at DESC,m._key DESC LIMIT 100 RETURN KEEP(m,'_key','title','kind')"
             }
             Workload::ContinueWatching => {
                 "FOR s IN user_media_state FILTER s.user_id==@user AND s.playback_position>0 SORT s.last_played_at DESC LIMIT 50 RETURN {media:DOCUMENT('media',s.media_id),position:s.playback_position}"
@@ -149,7 +149,7 @@ impl ArangoAdapter {
                 "FOR h IN watch_history FILTER h.user_id==@user AND h.event_type=='playback_stop' SORT h.created_at DESC LIMIT 100 RETURN KEEP(h,'media_id','position_ticks','completed','created_at')"
             }
             Workload::PopularityTop => {
-                "FOR p IN popularity_agg FILTER p.period=='all' AND p.period_key=='all' AND p.latest==true SORT p.average DESC,p.media_id DESC LIMIT 100 RETURN {media:DOCUMENT('media',p.media_id),average:p.average}"
+                "FOR p IN popularity_agg FILTER p.period=='monthly' AND p.period_key=='latest' AND p.latest==true SORT p.average DESC,p.media_id DESC LIMIT 100 RETURN {media:DOCUMENT('media',p.media_id),average:p.average}"
             }
             Workload::StateWrite => {
                 "UPSERT {_key:@state_key} INSERT {_key:@state_key,user_id:@user,media_id:@key,playback_position:@position,last_played_at:DATE_ISO8601(DATE_NOW())} UPDATE {playback_position:@position,last_played_at:DATE_ISO8601(DATE_NOW())} IN user_media_state INSERT {user_id:@user,media_id:@key,event_type:'progress',position_ticks:@position,completed:false,created_at:DATE_ISO8601(DATE_NOW())} INTO watch_history"
@@ -247,8 +247,8 @@ impl DatabaseAdapter for ArangoAdapter {
             let end = (start + batch_size - 1).min(records - 1);
             let vars = json!({"start":start,"end":end});
             self.query("FOR i IN @start..@end LET released=DATE_ADD('2000-01-01',i%9490,'day') LET number=SUBSTRING(CONCAT('000000000000',TO_STRING(i)),-12) LET suffix=SUBSTRING(CONCAT('000',TO_STRING(i%1000)),-3) LET title=CONCAT('Media ',number,' alpha-',suffix) INSERT {_key:CONCAT('m',i),title,title_folded:LOWER(title),kind:['movie','series','episode','track','album','tv_channel'][i%6],parent_id:i%100==0?null:CONCAT('m',i-i%100),grandparent_id:i%10000==0?null:CONCAT('m',i-i%10000),released_at:released,digital_released_at:i%3==0?null:released,available_at:released,rating_critic:(i%101)/10,runtime:600+i%10000,enabled:i%101!=0,promoted:i%997==0,created_at:released,updated_at:released,payload:{source:'synthetic',version:1},tags:i%5==0?[['provider:Netflix','children','drama','comedy','music','documentary'][i%6]]:[]} INTO media",vars.clone()).await?;
-            self.query("FOR i IN @start..@end FILTER i>0 AND i%20!=0 INSERT {_key:CONCAT('r',i),_from:CONCAT('media/m',i-i%20),_to:CONCAT('media/m',i),weight:i%100,role:'similar'} INTO media_relations",vars.clone()).await?;
-            self.query("FOR i IN @start..@end INSERT {_key:CONCAT('p',i),media_id:CONCAT('m',i),period:'all',period_key:'all',average:((i*2654435761)%100000)/100,latest:true} INTO popularity_agg",vars).await?;
+            self.query("FOR i IN @start..@end FILTER i>0 AND i%20!=0 INSERT {_key:CONCAT('r',i),_from:CONCAT('media/m',i-i%20),_to:CONCAT('media/m',i),weight:i%100,role:'actor'} INTO media_relations",vars.clone()).await?;
+            self.query("FOR i IN @start..@end INSERT {_key:CONCAT('p',i),media_id:CONCAT('m',i),period:'monthly',period_key:'latest',average:((i*2654435761)%100000)/100,latest:true} INTO popularity_agg",vars).await?;
         }
         let states = records.min(1_000);
         for u in 0..users {
@@ -257,10 +257,15 @@ impl DatabaseAdapter for ArangoAdapter {
         self.records.store(records, Ordering::Relaxed);
         Ok(())
     }
-    async fn execute(&self, w: Workload, seed: u64, user_index: u32) -> Result<()> {
-        self.query(Self::aql_for(w), self.binds(w, seed, user_index)?)
+    async fn execute(&self, w: Workload, seed: u64, user_index: u32) -> Result<u64> {
+        let result = self
+            .query(Self::aql_for(w), self.binds(w, seed, user_index)?)
             .await?;
-        Ok(())
+        Ok(if w == Workload::StateWrite {
+            2
+        } else {
+            result.len() as u64
+        })
     }
     async fn counts(&self) -> Result<Counts> {
         let result=self.query("RETURN {media:LENGTH(media),tags:SUM(FOR m IN media RETURN LENGTH(m.tags)),relations:LENGTH(media_relations),states:LENGTH(user_media_state),history:LENGTH(watch_history),popularity:LENGTH(popularity_agg)}",json!({})).await?;

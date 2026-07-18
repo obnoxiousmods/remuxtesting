@@ -1,0 +1,23 @@
+{
+  "media": [
+    { "name": "media_kind_available", "keys": { "kind": 1, "enabled": 1, "available_at": -1, "_id": -1 } },
+    { "name": "media_title_folded", "keys": { "title_folded": 1, "_id": 1 } },
+    { "name": "media_tags", "keys": { "tags": 1, "_id": 1 } },
+    { "name": "media_parent_kind_available", "keys": { "parent_id": 1, "kind": -1, "available_at": -1, "_id": -1 } }
+  ],
+  "media_relations": [
+    { "name": "relation_left_role_weight", "keys": { "left_media_id": 1, "role": 1, "weight": 1, "right_media_id": 1 } },
+    { "name": "relation_right_role", "keys": { "right_media_id": 1, "role": 1, "left_media_id": 1 } }
+  ],
+  "user_media_state": [
+    { "name": "state_user_media_unique", "unique": true, "keys": { "user_id": 1, "media_id": 1 } },
+    { "name": "state_continue", "keys": { "user_id": 1, "last_played_at": -1, "media_id": 1, "playback_position": 1 } }
+  ],
+  "watch_history": [
+    { "name": "history_user_event_created", "keys": { "user_id": 1, "event_type": 1, "created_at": -1, "media_id": 1 } },
+    { "name": "history_media_created", "keys": { "media_id": 1, "created_at": -1 } }
+  ],
+  "popularity_agg": [
+    { "name": "popularity_period_rank", "keys": { "period": 1, "period_key": 1, "latest": 1, "average": -1, "media_id": -1 } }
+  ]
+}

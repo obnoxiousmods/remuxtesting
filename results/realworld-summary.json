@@ -1,0 +1,716 @@
+{
+  "methodology": "Median of 3 trials; 200 operations per workload/concurrency cell; production snapshot copied online and replayed only in isolated databases",
+  "media": 1332374,
+  "tags": 157590,
+  "relations": 3873346,
+  "states": 978,
+  "history": 687,
+  "popularity": 243387,
+  "measurements": [
+    {
+      "engine": "mariadb",
+      "workload": "point_lookup",
+      "users": 1,
+      "p95_ms": 0.267,
+      "throughput_ops_s": 4613.45945424251,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "point_lookup",
+      "users": 10,
+      "p95_ms": 0.545,
+      "throughput_ops_s": 22159.071331047773,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "point_lookup",
+      "users": 100,
+      "p95_ms": 18.175,
+      "throughput_ops_s": 7596.508705371081,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "library_browse",
+      "users": 1,
+      "p95_ms": 0.646,
+      "throughput_ops_s": 2252.973000641917,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "library_browse",
+      "users": 10,
+      "p95_ms": 0.682,
+      "throughput_ops_s": 18129.91388653502,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "library_browse",
+      "users": 100,
+      "p95_ms": 3.449,
+      "throughput_ops_s": 30897.665233375472,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "prefix_search",
+      "users": 1,
+      "p95_ms": 0.296,
+      "throughput_ops_s": 3998.6133608587215,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "prefix_search",
+      "users": 10,
+      "p95_ms": 0.537,
+      "throughput_ops_s": 23803.516255421247,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "prefix_search",
+      "users": 100,
+      "p95_ms": 18.703,
+      "throughput_ops_s": 7114.07486631853,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "tag_filter",
+      "users": 1,
+      "p95_ms": 0.497,
+      "throughput_ops_s": 3102.632299615368,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "tag_filter",
+      "users": 10,
+      "p95_ms": 0.567,
+      "throughput_ops_s": 20781.50512544652,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "tag_filter",
+      "users": 100,
+      "p95_ms": 20.287,
+      "throughput_ops_s": 6792.389263677834,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "relation_neighbors",
+      "users": 1,
+      "p95_ms": 0.71,
+      "throughput_ops_s": 2248.6751368262603,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "relation_neighbors",
+      "users": 10,
+      "p95_ms": 0.899,
+      "throughput_ops_s": 16451.083443678977,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "relation_neighbors",
+      "users": 100,
+      "p95_ms": 17.327,
+      "throughput_ops_s": 7260.572019084123,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "hierarchy_children",
+      "users": 1,
+      "p95_ms": 0.456,
+      "throughput_ops_s": 3412.423295549163,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "hierarchy_children",
+      "users": 10,
+      "p95_ms": 0.615,
+      "throughput_ops_s": 22619.281082341648,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "hierarchy_children",
+      "users": 100,
+      "p95_ms": 18.783,
+      "throughput_ops_s": 7217.345822517238,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "continue_watching",
+      "users": 1,
+      "p95_ms": 0.432,
+      "throughput_ops_s": 3498.209852326745,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "continue_watching",
+      "users": 10,
+      "p95_ms": 0.622,
+      "throughput_ops_s": 21923.403792595393,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "continue_watching",
+      "users": 100,
+      "p95_ms": 2.673,
+      "throughput_ops_s": 36535.83306631728,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "watch_history",
+      "users": 1,
+      "p95_ms": 0.582,
+      "throughput_ops_s": 2764.639022810691,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "watch_history",
+      "users": 10,
+      "p95_ms": 0.807,
+      "throughput_ops_s": 17955.039503780165,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "watch_history",
+      "users": 100,
+      "p95_ms": 3.667,
+      "throughput_ops_s": 29971.001557443094,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "popularity_top",
+      "users": 1,
+      "p95_ms": 0.9,
+      "throughput_ops_s": 1639.6718741115028,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "popularity_top",
+      "users": 10,
+      "p95_ms": 1.123,
+      "throughput_ops_s": 11542.992162885472,
+      "errors": 0
+    },
+    {
+      "engine": "mariadb",
+      "workload": "popularity_top",
+      "users": 100,
+      "p95_ms": 5.543,
+      "throughput_ops_s": 20014.36430926476,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "point_lookup",
+      "users": 1,
+      "p95_ms": 0.259,
+      "throughput_ops_s": 4689.580708340532,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "point_lookup",
+      "users": 10,
+      "p95_ms": 0.556,
+      "throughput_ops_s": 24411.18095556835,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "point_lookup",
+      "users": 100,
+      "p95_ms": 18.303,
+      "throughput_ops_s": 7182.538100671172,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "library_browse",
+      "users": 1,
+      "p95_ms": 0.475,
+      "throughput_ops_s": 3069.8188549010824,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "library_browse",
+      "users": 10,
+      "p95_ms": 0.6,
+      "throughput_ops_s": 22589.969353318076,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "library_browse",
+      "users": 100,
+      "p95_ms": 3.037,
+      "throughput_ops_s": 37376.35900441339,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "prefix_search",
+      "users": 1,
+      "p95_ms": 0.575,
+      "throughput_ops_s": 2448.6348040674666,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "prefix_search",
+      "users": 10,
+      "p95_ms": 0.664,
+      "throughput_ops_s": 1895.4687464356305,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "prefix_search",
+      "users": 100,
+      "p95_ms": 16.591,
+      "throughput_ops_s": 1916.3760929476132,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "tag_filter",
+      "users": 1,
+      "p95_ms": 1.173,
+      "throughput_ops_s": 1364.850068967921,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "tag_filter",
+      "users": 10,
+      "p95_ms": 1.554,
+      "throughput_ops_s": 9875.520057230617,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "tag_filter",
+      "users": 100,
+      "p95_ms": 16.311,
+      "throughput_ops_s": 7155.174264269207,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "relation_neighbors",
+      "users": 1,
+      "p95_ms": 0.962,
+      "throughput_ops_s": 1925.1868167596217,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "relation_neighbors",
+      "users": 10,
+      "p95_ms": 1.35,
+      "throughput_ops_s": 12890.990177581123,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "relation_neighbors",
+      "users": 100,
+      "p95_ms": 18.783,
+      "throughput_ops_s": 6862.866173800781,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "hierarchy_children",
+      "users": 1,
+      "p95_ms": 0.655,
+      "throughput_ops_s": 2394.4694173636935,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "hierarchy_children",
+      "users": 10,
+      "p95_ms": 0.703,
+      "throughput_ops_s": 17986.944356308417,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "hierarchy_children",
+      "users": 100,
+      "p95_ms": 17.375,
+      "throughput_ops_s": 7554.742514166181,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "continue_watching",
+      "users": 1,
+      "p95_ms": 0.949,
+      "throughput_ops_s": 2118.9652346883254,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "continue_watching",
+      "users": 10,
+      "p95_ms": 1.066,
+      "throughput_ops_s": 16557.06167786945,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "continue_watching",
+      "users": 100,
+      "p95_ms": 3.083,
+      "throughput_ops_s": 35182.01326608174,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "watch_history",
+      "users": 1,
+      "p95_ms": 0.453,
+      "throughput_ops_s": 3211.4127443020025,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "watch_history",
+      "users": 10,
+      "p95_ms": 0.554,
+      "throughput_ops_s": 22937.397534344454,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "watch_history",
+      "users": 100,
+      "p95_ms": 2.677,
+      "throughput_ops_s": 43869.64485987048,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "popularity_top",
+      "users": 1,
+      "p95_ms": 0.914,
+      "throughput_ops_s": 1451.2202814303605,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "popularity_top",
+      "users": 10,
+      "p95_ms": 1.422,
+      "throughput_ops_s": 7825.145251324298,
+      "errors": 0
+    },
+    {
+      "engine": "postgres",
+      "workload": "popularity_top",
+      "users": 100,
+      "p95_ms": 5.519,
+      "throughput_ops_s": 19319.869123342585,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "point_lookup",
+      "users": 1,
+      "p95_ms": 0.296,
+      "throughput_ops_s": 9143.618727923304,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "point_lookup",
+      "users": 10,
+      "p95_ms": 0.821,
+      "throughput_ops_s": 26428.196242571197,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "point_lookup",
+      "users": 100,
+      "p95_ms": 6.967,
+      "throughput_ops_s": 15540.789560692185,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "library_browse",
+      "users": 1,
+      "p95_ms": 0.293,
+      "throughput_ops_s": 7501.994780412111,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "library_browse",
+      "users": 10,
+      "p95_ms": 1.931,
+      "throughput_ops_s": 8851.962435812207,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "library_browse",
+      "users": 100,
+      "p95_ms": 15.847,
+      "throughput_ops_s": 9557.491945901536,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "prefix_search",
+      "users": 1,
+      "p95_ms": 0.184,
+      "throughput_ops_s": 9896.224234190584,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "prefix_search",
+      "users": 10,
+      "p95_ms": 0.43,
+      "throughput_ops_s": 39489.55797363282,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "prefix_search",
+      "users": 100,
+      "p95_ms": 6.047,
+      "throughput_ops_s": 19915.048378133397,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "tag_filter",
+      "users": 1,
+      "p95_ms": 0.522,
+      "throughput_ops_s": 6458.530823096159,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "tag_filter",
+      "users": 10,
+      "p95_ms": 1.47,
+      "throughput_ops_s": 17772.94827529977,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "tag_filter",
+      "users": 100,
+      "p95_ms": 6.155,
+      "throughput_ops_s": 17132.945489135313,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "relation_neighbors",
+      "users": 1,
+      "p95_ms": 0.546,
+      "throughput_ops_s": 4521.943420042126,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "relation_neighbors",
+      "users": 10,
+      "p95_ms": 1.757,
+      "throughput_ops_s": 12414.202344049689,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "relation_neighbors",
+      "users": 100,
+      "p95_ms": 13.071,
+      "throughput_ops_s": 10853.264675580996,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "hierarchy_children",
+      "users": 1,
+      "p95_ms": 0.219,
+      "throughput_ops_s": 9797.42837100118,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "hierarchy_children",
+      "users": 10,
+      "p95_ms": 1.127,
+      "throughput_ops_s": 22212.10337512911,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "hierarchy_children",
+      "users": 100,
+      "p95_ms": 9.399,
+      "throughput_ops_s": 16245.009837571832,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "continue_watching",
+      "users": 1,
+      "p95_ms": 0.247,
+      "throughput_ops_s": 13337.176218374389,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "continue_watching",
+      "users": 10,
+      "p95_ms": 0.756,
+      "throughput_ops_s": 46593.53500723714,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "continue_watching",
+      "users": 100,
+      "p95_ms": 2.423,
+      "throughput_ops_s": 46856.54657411874,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "watch_history",
+      "users": 1,
+      "p95_ms": 0.215,
+      "throughput_ops_s": 9320.102267618162,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "watch_history",
+      "users": 10,
+      "p95_ms": 3.225,
+      "throughput_ops_s": 7496.675880206269,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "watch_history",
+      "users": 100,
+      "p95_ms": 19.935,
+      "throughput_ops_s": 7618.039135771551,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "popularity_top",
+      "users": 1,
+      "p95_ms": 0.417,
+      "throughput_ops_s": 3138.5434032619637,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "popularity_top",
+      "users": 10,
+      "p95_ms": 3.233,
+      "throughput_ops_s": 4160.422565799163,
+      "errors": 0
+    },
+    {
+      "engine": "sqlite",
+      "workload": "popularity_top",
+      "users": 100,
+      "p95_ms": 29.311,
+      "throughput_ops_s": 4206.012777067674,
+      "errors": 0
+    }
+  ],
+  "workload_scores": {
+    "continue_watching": {
+      "mariadb": 6.067085496551423,
+      "postgres": 4.143353249196092,
+      "sqlite": 9.680061091952163
+    },
+    "hierarchy_children": {
+      "mariadb": 5.777421458437298,
+      "postgres": 4.926734439275054,
+      "sqlite": 9.012466872606964
+    },
+    "library_browse": {
+      "mariadb": 6.419831005616374,
+      "postgres": 7.94971697177406,
+      "sqlite": 4.258823056062003
+    },
+    "point_lookup": {
+      "mariadb": 6.521020733034079,
+      "postgres": 6.58715494101556,
+      "sqlite": 9.13433425262706
+    },
+    "popularity_top": {
+      "mariadb": 7.8887158207976285,
+      "postgres": 6.911706177153878,
+      "sqlite": 4.128813568463921
+    },
+    "prefix_search": {
+      "mariadb": 4.909426869140128,
+      "postgres": 2.102249853029635,
+      "sqlite": 10.0
+    },
+    "relation_neighbors": {
+      "mariadb": 7.601896664673946,
+      "postgres": 6.175830039231015,
+      "sqlite": 8.53333327216143
+    },
+    "tag_filter": {
+      "mariadb": 6.217744744553123,
+      "postgres": 3.670794253740964,
+      "sqlite": 8.24465235834288
+    },
+    "watch_history": {
+      "mariadb": 5.55453507991038,
+      "postgres": 7.394962075649429,
+      "sqlite": 3.3075212398887563
+    }
+  },
+  "totals": {
+    "mariadb": 63.28630874746041,
+    "postgres": 55.402780000072994,
+    "sqlite": 73.6666730134502
+  },
+  "p95_wins": {
+    "mariadb": 7.0,
+    "postgres": 6.0,
+    "sqlite": 14.0
+  }
+}

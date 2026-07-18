@@ -2,6 +2,7 @@ mod arango;
 #[cfg(feature = "duckdb-engine")]
 mod duckdb;
 mod mariadb;
+mod mongodb;
 mod postgres;
 mod sqlite;
 
@@ -16,6 +17,7 @@ pub use arango::{ArangoAdapter, ArangoConfig};
 #[cfg(feature = "duckdb-engine")]
 pub use duckdb::DuckDbAdapter;
 pub use mariadb::MariaDbAdapter;
+pub use mongodb::MongoDbAdapter;
 pub use postgres::PostgresAdapter;
 pub use sqlite::SqliteAdapter;
 
@@ -25,7 +27,7 @@ pub trait DatabaseAdapter: Send + Sync {
     async fn version(&self) -> Result<String>;
     async fn reset(&self) -> Result<()>;
     async fn load(&self, records: u64, users: u32, batch_size: u64) -> Result<()>;
-    async fn execute(&self, workload: Workload, seed: u64, user_index: u32) -> Result<()>;
+    async fn execute(&self, workload: Workload, seed: u64, user_index: u32) -> Result<u64>;
     async fn counts(&self) -> Result<Counts>;
     async fn storage_bytes(&self) -> Result<Option<u64>>;
     async fn explain(&self, workload: Workload, records: u64) -> Result<String>;
@@ -36,6 +38,8 @@ pub trait DatabaseAdapter: Send + Sync {
 pub struct AdapterConfig {
     pub postgres_dsn: Option<String>,
     pub mariadb_dsn: Option<String>,
+    pub mongodb_uri: Option<String>,
+    pub mongodb_database: String,
     pub arango: Option<ArangoConfig>,
     pub sqlite_path: PathBuf,
     pub duckdb_path: PathBuf,
@@ -66,6 +70,17 @@ pub async fn connect_adapter(
                     .mariadb_dsn
                     .as_deref()
                     .ok_or_else(|| anyhow::anyhow!("REMUXBENCH_MARIADB_DSN is required"))?,
+                config.max_connections,
+            )
+            .await?,
+        )),
+        "mongodb" => Ok(Arc::new(
+            MongoDbAdapter::connect(
+                config
+                    .mongodb_uri
+                    .as_deref()
+                    .ok_or_else(|| anyhow::anyhow!("REMUXBENCH_MONGODB_URI is required"))?,
+                &config.mongodb_database,
                 config.max_connections,
             )
             .await?,

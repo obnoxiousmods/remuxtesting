@@ -14,8 +14,8 @@ CREATE TABLE media (
   rating_critic FLOAT, runtime INT, enabled BOOLEAN NOT NULL DEFAULT TRUE,
   promoted BOOLEAN NOT NULL DEFAULT FALSE, created_at DATETIME(6) NOT NULL,
   updated_at DATETIME(6) NOT NULL, payload JSON NOT NULL,
-  INDEX idx_media_kind_available (kind, enabled, available_at DESC, id),
-  INDEX idx_media_parent_kind_release (parent_id, kind, available_at DESC),
+  INDEX idx_media_kind_available (kind, enabled, available_at DESC, id DESC),
+  INDEX idx_media_parent_kind_release (parent_id, kind DESC, available_at DESC, id DESC),
   INDEX idx_media_grandparent_kind (grandparent_id, kind, id),
   INDEX idx_media_lower_title (title_folded, id),
   CONSTRAINT chk_payload_json CHECK (JSON_VALID(payload))
@@ -50,5 +50,5 @@ CREATE TABLE popularity_agg (
   media_id BINARY(16) NOT NULL, period VARCHAR(16) NOT NULL, period_key VARCHAR(16) NOT NULL,
   average DOUBLE NOT NULL, latest BOOLEAN NOT NULL DEFAULT TRUE,
   PRIMARY KEY (media_id, period, period_key),
-  INDEX idx_popularity_period_rank (period, period_key, latest, average DESC, media_id)
+  INDEX idx_popularity_period_rank (period, period_key, latest, average DESC, media_id DESC)
 ) ENGINE=InnoDB;

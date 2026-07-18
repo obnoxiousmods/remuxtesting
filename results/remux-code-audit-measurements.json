@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-07-18",
+  "remux_source_revision": "0242e386cac34e01fce51be481f66d8b5ff65fa4",
+  "measurement_class": "diagnostic_single_observations_not_scored",
+  "safety": {
+    "live_remux_queried": false,
+    "live_remux_changed": false,
+    "source_tree_changed": false,
+    "private_values_published": false
+  },
+  "production_snapshot_cardinality": {
+    "media": 1332374,
+    "media_features": 17044,
+    "media_relations": 3873346,
+    "media_tags": 157590,
+    "user_media_state": 978,
+    "watch_history": 687,
+    "popularity_agg": 243387
+  },
+  "measurements": [
+    {
+      "name": "production_sqlite_title_substring_count",
+      "rows_scanned": 1332374,
+      "matches": 5847,
+      "original_single_observation_ms": 956.55,
+      "repeated_samples": 30,
+      "repeated_median_ms": 189.1275,
+      "repeated_p95_ms": 1232.948,
+      "plan_summary": "covering title index scan",
+      "note": "leading-wildcard LIKE count; repeated median supersedes the original single observation"
+    },
+    {
+      "name": "synthetic_1m_title_substring_count",
+      "rows_scanned": 1000000,
+      "matches": 1000,
+      "elapsed_ms": {
+        "sqlite_cold": 5927.98,
+        "sqlite_warm": 538.496,
+        "postgres": 184.091,
+        "mariadb": 483.229
+      },
+      "note": "all current ports used scan plans; no trigram or FTS index"
+    },
+    {
+      "name": "production_sqlite_instant_mix_feature_top50",
+      "feature_rows": 17044,
+      "result_rows": 50,
+      "elapsed_ms": 75.907,
+      "plan_summary": "feature scan plus temporary sort"
+    },
+    {
+      "name": "production_sqlite_genre_recommendation_batch",
+      "supplied_genre_ids": 10,
+      "result_rows": 500,
+      "elapsed_ms": 326.806,
+      "plan_summary": "materialized CTE, relation joins, aggregation, partitioned window rank"
+    }
+  ],
+  "interpretation": "These observations identify missing benchmark workloads. They are not repeated score cells and do not change the published winner."
+}

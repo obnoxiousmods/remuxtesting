@@ -39,8 +39,8 @@ CREATE TABLE media_relations (
 );
 
 CREATE TABLE user_media_state (
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  media_id uuid NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL,
+  media_id uuid NOT NULL,
   favorite boolean NOT NULL DEFAULT false,
   play_count integer NOT NULL DEFAULT 0,
   playback_position bigint NOT NULL DEFAULT 0,
@@ -51,7 +51,7 @@ CREATE TABLE user_media_state (
 
 CREATE TABLE watch_history (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL,
   media_id uuid NOT NULL REFERENCES media(id) ON DELETE CASCADE,
   event_type text NOT NULL,
   position_ticks bigint NOT NULL DEFAULT 0,
@@ -60,7 +60,7 @@ CREATE TABLE watch_history (
 );
 
 CREATE TABLE popularity_agg (
-  media_id uuid NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+  media_id uuid NOT NULL,
   period text NOT NULL,
   period_key text NOT NULL,
   average double precision NOT NULL,
@@ -73,7 +73,7 @@ CREATE INDEX idx_media_kind_available ON media
   (kind, (COALESCE(digital_released_at, released_at, TIMESTAMPTZ '1900-01-01')), id)
   INCLUDE (title, rating_critic) WHERE enabled;
 CREATE INDEX idx_media_parent_kind_release ON media
-  (parent_id, kind, (COALESCE(digital_released_at, released_at, TIMESTAMPTZ '1900-01-01')) DESC);
+  (parent_id, kind, (COALESCE(digital_released_at, released_at, TIMESTAMPTZ '1900-01-01')), id);
 CREATE INDEX idx_media_grandparent_kind ON media (grandparent_id, kind, id);
 CREATE INDEX idx_media_lower_title_pattern ON media (lower(title) text_pattern_ops, id);
 CREATE INDEX idx_media_created_brin ON media USING brin (created_at) WITH (pages_per_range = 64);
@@ -92,4 +92,4 @@ CREATE INDEX idx_history_user_event_created ON watch_history
   (user_id, event_type, created_at DESC) INCLUDE (media_id, position_ticks, completed);
 CREATE INDEX idx_history_media_created ON watch_history (media_id, created_at DESC);
 CREATE INDEX idx_popularity_period_rank ON popularity_agg
-  (period, period_key, average DESC, media_id) WHERE latest;
+  (period, period_key, average DESC, media_id DESC) WHERE latest;

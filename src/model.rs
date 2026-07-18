@@ -35,6 +35,18 @@ impl Workload {
         Self::StateWrite,
     ];
 
+    pub const READS: [Self; 9] = [
+        Self::PointLookup,
+        Self::LibraryBrowse,
+        Self::PrefixSearch,
+        Self::TagFilter,
+        Self::RelationNeighbors,
+        Self::HierarchyChildren,
+        Self::ContinueWatching,
+        Self::WatchHistory,
+        Self::PopularityTop,
+    ];
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::PointLookup => "point_lookup",
@@ -86,6 +98,8 @@ pub struct Measurement {
     pub records: u64,
     pub users: u32,
     pub workload: Workload,
+    #[serde(default)]
+    pub trial: u32,
     pub operations: u64,
     pub successful_operations: u64,
     pub elapsed_s: f64,
@@ -106,6 +120,7 @@ impl Measurement {
         records: u64,
         users: u32,
         workload: Workload,
+        trial: u32,
         histogram: &Histogram<u64>,
         elapsed: Duration,
         errors: u64,
@@ -117,6 +132,7 @@ impl Measurement {
             records,
             users,
             workload,
+            trial,
             operations: successes + errors,
             successful_operations: successes,
             elapsed_s: elapsed.as_secs_f64(),
@@ -149,6 +165,8 @@ pub struct BenchmarkRun {
     pub configuration: RunConfiguration,
     pub loads: Vec<LoadMeasurement>,
     pub measurements: Vec<Measurement>,
+    #[serde(default)]
+    pub validations: Vec<ValidationMeasurement>,
     pub plans: Vec<QueryPlan>,
     pub warnings: Vec<String>,
 }
@@ -160,7 +178,23 @@ pub struct RunConfiguration {
     pub user_concurrency: Vec<u32>,
     pub operations_per_user: u32,
     pub warmup_operations: u32,
+    #[serde(default = "default_repetitions")]
+    pub repetitions: u32,
     pub seed_users: u32,
+}
+
+const fn default_repetitions() -> u32 {
+    1
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ValidationMeasurement {
+    pub engine: String,
+    pub records: u64,
+    pub workload: Workload,
+    pub seed: u64,
+    pub user_index: u32,
+    pub rows: u64,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
